@@ -1,0 +1,6 @@
+# depslib dependency file v1.0
+1781888535 source:e:\desktop\utn\programacion 1\practica final\main.c
+	<stdio.h>
+	<stdlib.h>
+	<string.h>
+
