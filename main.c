@@ -37,17 +37,23 @@ typedef struct {
 void    cargarUnClima(FILE *archivo);
 void    cargarClimas();
 void mostrarClimaRecursivo(FILE *archivo);
+int arregloCalurosos(ClimaST **arreglo);
+int diaMayorViento(ClimaST *arreglo, int cant);
 
 
 int main() {
+
     int opcion;
 
     do{
+        system("cls");
+
         printf("\n===>SISTEMA METEREOLOGICO<===\n\n");
 
         printf("1.- Cargar Registro de Climas\n");
         printf("2.- Mostrar Registros de Clima\n");
-        printf("3.- -------------------------\n");
+        printf("3.- Mostrar dias calurosos >= 30 grados\n");
+        printf("4.- Dia de mayor intensidad de viento\n");
         printf("0.- Salir\n");
 
         printf("ELIJA LA OPCION QUE DESEA UTILIZAR: \n");
@@ -63,7 +69,7 @@ int main() {
             system("pause");
             break;
             //ejercicio 2
-        case 2:
+        case 2:{
             system("cls");
 
             FILE *arch = fopen("clima.dat", "rb");
@@ -77,32 +83,42 @@ int main() {
                 fclose(arch);
             }
 
-            system("pause");
-            break;
-
-            //ejercicio 3
-        case 3:
-            system("cls");
 
             system("pause");
             break;
-
-            //ejercicio 4
-        case 4:
-            system("cls");
-
-            system("pause");
-            break;
-
-
         }
+            //ejercicio 3
+        case 3:{
+            system("cls");
 
+            ClimaST *arreglo;
+            int cant = arregloCalurosos(&arreglo);
 
+            if(cant > 0){
+                printf("\n===REGISTRO DE DIAS CALUROSOS (TEMP. >= 30 GRADOS)===");
+                for(int i = 0; i < cant; i++){
+                    printf("\n (%d) %s - Temp MAX: %d grados\n", i+1, arreglo[i].fecha,arreglo[i].temperaturaMAX);
+                }
+            }
+            free(arreglo);
 
+            system("pause");
+            break;
+            }
+            //ejercicio 4
+        case 4:{
+            system("cls");
 
+            ClimaST *arreglo = NULL;
+            int cant = arregloCalurosos(&arreglo);
 
+            diaMayorViento(arreglo, cant);
+            free(arreglo);
 
-
+            system("pause");
+            break;
+            }
+        }
 
 
     }while(opcion != 0);
@@ -226,18 +242,7 @@ void cargarUnClima(FILE *archivo){
     scanf("%d", &clima.temperaturaMIN);
 
     printf("\nPresion Atmosferica (HPa): ");
-    scanf("%f", &clima.presionAtmosferica);
-    /*
-typedef struct {
-    char  tipo[20];
-    float altura;
-    int   cobertura;
-} NubosidadST;
-typedef struct {
-    char direccion[10];
-    int  intensidad;
-} VientoST;
-*/
+    scanf("%d", &clima.presionAtmosferica);
 
     printf("\n-- NUBOSIDAD --\n");
 
@@ -245,7 +250,7 @@ typedef struct {
     scanf("%s", &clima.nubes.tipo);
     printf("\nAltura (m): ");
     scanf("%f", &clima.nubes.altura);
-    printf("\nCobertura (%): ");
+    printf("\nCobertura (%%): ");
     scanf("%d", &clima.nubes.cobertura);
 
     printf("\n-- VIENTO --\n");
@@ -318,13 +323,6 @@ void cargarClimas(){
 }
 
 
-
-
-
-
-
-
-
 //void cargarClimas() {
 //    FILE *archivo = fopen("clima.dat", "ab");
 //    if (archivo == NULL) {
@@ -348,26 +346,7 @@ void cargarClimas(){
 //// ────────────────────────────────────────────────────────────────────────────
 //
 ///* Recorre el archivo recursivamente e imprime cada registro. */
-/*typedef struct {
-    char direccion[10];
-    int  intensidad;
-} VientoST;
 
-typedef struct {
-    char  tipo[20];
-    float altura;
-    int   cobertura;
-} NubosidadST;
-
-typedef struct {
-    char       fecha[20];
-    float      precipitacion;
-    int        temperaturaMAX;
-    int        temperaturaMIN;
-    int        presionAtmosferica;
-    NubosidadST nubes;
-    VientoST   viento;
-} ClimaST;*/
 
 void mostrarClimaRecursivo(FILE *archivo){
     ClimaST clima;
@@ -392,17 +371,6 @@ void mostrarClimaRecursivo(FILE *archivo){
 
 
 }
-
-
-
-
-
-
-
-
-
-
-
 
 //void mostrarRegistrosRecursivo(FILE *archivo) {
 //    ClimaST c;
@@ -436,6 +404,47 @@ void mostrarClimaRecursivo(FILE *archivo){
 // * temperaturaMAX >= 30. Devuelve la cantidad de elementos guardados.
 // * El llamador es responsable de liberar la memoria.
 // */
+int arregloCalurosos(ClimaST **arreglo){
+
+    FILE *archivo = fopen("clima.dat", "rb");
+
+    *arreglo = NULL;
+    int cant = 0;
+    ClimaST clima;
+
+    if(archivo == NULL){
+        printf("\nError!! No se pudo abrir archivo\n");
+        *arreglo = NULL;
+        return 0;
+    }
+
+    while(fread(&clima, sizeof(ClimaST),1, archivo) ==1){
+        if(clima.temperaturaMAX >= 30){
+            //si encuentra agrandar el arreglo dinamico en 1
+            *arreglo = (ClimaST*) realloc (*arreglo, (cant + 1) * sizeof(ClimaST));
+            if(*arreglo == NULL){
+                printf("Error de memoria\n");
+                fclose(archivo);
+                return cant;
+            }
+            (*arreglo)[cant]= clima;
+            cant++;
+        }
+
+    }
+
+    fclose(archivo);
+    printf("\nSe encontraron %d dias con temperaturas >= 30\n", cant);
+    return cant;
+
+}
+
+
+
+
+
+
+
 //int pasarCalurosos(ClimaST **arreglo) {
 //    FILE *archivo = fopen("clima.dat", "rb");
 //    if (archivo == NULL) {
@@ -478,6 +487,28 @@ void mostrarClimaRecursivo(FILE *archivo){
 // * Devuelve el índice del registro con mayor intensidad de viento
 // * e imprime su información por pantalla.
 // */
+int diaMayorViento(ClimaST *arreglo, int cant){
+    int mayor = 0;
+
+    if(arreglo == NULL || cant == 0){
+        printf("ERROR!! EL ARREGLO ESTA VACIO\n");
+        return -1;
+    }
+    for(int i = 1; i < cant; i++){
+        if(arreglo[i].viento.intensidad > arreglo[mayor].viento.intensidad){
+            mayor = i;
+        }
+    }
+    printf("\nEL REGISTRO CON MAYOR INTENSIDAD DE VIENTO ES: \n");
+    printf("DIA: %s\n", arreglo[mayor].fecha);
+    printf("DIRECCION: %s\n", arreglo[mayor].viento.direccion);
+    printf("INTENSIDAD: %d\n", arreglo[mayor].viento.intensidad);
+
+    return mayor;
+}
+
+
+
 //int diaMayorViento(ClimaST *arreglo, int cantidad) {
 //    if (arreglo == NULL || cantidad == 0) {
 //        printf("El arreglo esta vacio.\n");
